@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { isStoragePersistent } from '../services/backup';
 import { DRIVE_SYNC_AVAILABLE } from '../services/driveConfig';
+import { useSyncStore } from '../services/syncService';
 
 /** "Keep your data safe": how storage works, and what to do and avoid. */
 export default function DataSafety() {
   const [persistent, setPersistent] = useState<boolean | null>(null);
+  const driveOn = useSyncStore((s) => s.connected);
 
   useEffect(() => {
     isStoragePersistent().then(setPersistent);
@@ -29,22 +31,34 @@ export default function DataSafety() {
       <div className="data-safety-list is-do">
         <div className="data-safety-heading">Do</div>
         <ul>
-          {DRIVE_SYNC_AVAILABLE && (
-            <li>Turn on <strong>Google Drive backup</strong> (top of Settings). Every change is then copied to your own Drive, and if this device ever loses its data, tap <strong>Restore from Google Drive</strong>.</li>
+          {driveOn ? (
+            <>
+              <li><strong>Google Drive backup is on.</strong> Every change is copied to your Drive. If this device ever loses its data, or you get a new phone, open Trekrček and tap <strong>Restore from Google Drive</strong>.</li>
+              <li>When the app shows <strong>Tap to back up to Google Drive</strong>, tap it. Google asks for your OK from time to time.</li>
+              <li>Open Trekrček from its <strong>home-screen icon</strong>.</li>
+              <li>You can use Trekrček on your phone and computer: connect Google Drive on both and they stay in sync.</li>
+            </>
+          ) : (
+            <>
+              {DRIVE_SYNC_AVAILABLE && (
+                <li>Turn on <strong>Google Drive backup</strong> (top of Settings). Every change is then copied to your own Drive, and if this device ever loses its data, tap <strong>Restore from Google Drive</strong>.</li>
+              )}
+              <li>Open Trekrček from its <strong>home-screen icon</strong>.</li>
+              <li><strong>Save a backup</strong> after you log a period, or at least once a month, and keep it in Google Drive or your email.</li>
+              <li>Before you change or reset your phone, save a backup, then use <strong>Restore from backup</strong> on the new phone.</li>
+              <li>Log periods on <strong>one device</strong>. Without Google Drive backup, phone and computer don’t sync.</li>
+            </>
           )}
-          <li>Open Trekrček from its <strong>home-screen icon</strong>.</li>
-          <li><strong>Save a backup</strong> after you log a period, or at least once a month, and keep it in Google Drive or your email.</li>
-          <li>Before you change or reset your phone, save a backup, then use <strong>Restore from backup</strong> on the new phone.</li>
-          <li>Log periods on <strong>one device</strong>. Phone and computer don’t sync, so move a backup between them if you switch.</li>
         </ul>
       </div>
 
       <div className="data-safety-list is-dont">
         <div className="data-safety-heading">Don’t</div>
         <ul>
-          <li>Don’t clear Chrome’s <strong>browsing data</strong>, <strong>cookies and site data</strong> or this site’s storage. That erases Trekrček too.</li>
+          <li>Don’t clear Chrome’s <strong>browsing data</strong>, <strong>cookies and site data</strong> or this site’s storage. That erases Trekrček on this device{driveOn ? ' (you can restore it from Google Drive)' : ''}.</li>
           <li>Don’t use <strong>phone cleaner or booster apps</strong> on Chrome.</li>
-          <li>Don’t <strong>uninstall</strong> Trekrček or Chrome without a fresh backup.</li>
+          {driveOn && <li>Don’t delete the file <strong>trekrcek-backup.json</strong> in your Google Drive.</li>}
+          <li>Don’t <strong>uninstall</strong> Trekrček or Chrome {driveOn ? 'unless the app says it is backed up to Google Drive' : 'without a fresh backup'}.</li>
           <li>Don’t log periods in an <strong>incognito</strong> tab. Nothing is saved there.</li>
         </ul>
       </div>
