@@ -59,7 +59,7 @@ describe('importData', () => {
     expect(count).toBe(1);
   });
 
-  it('replaces existing data on import (not append)', async () => {
+  it('adds imported periods to existing data without deleting anything', async () => {
     await db.periods.add({ startDate: '2022-01-01', endDate: '2022-01-04' });
     expect(await db.periods.count()).toBe(1);
 
@@ -72,10 +72,14 @@ describe('importData', () => {
     });
     const count = await importData(json);
     expect(count).toBe(2);
-    expect(await db.periods.count()).toBe(2);
-    // Old data should be gone
+    expect(await db.periods.count()).toBe(3);
+    // Existing data is kept
     const all = await db.periods.toArray();
-    expect(all.every((p) => p.startDate.startsWith('2023'))).toBe(true);
+    expect(all.some((p) => p.startDate === '2022-01-01')).toBe(true);
+
+    // Importing the same file again does not create duplicates
+    await importData(json);
+    expect(await db.periods.count()).toBe(3);
   });
 
   it('rejects semantically invalid dates (Feb 30)', async () => {

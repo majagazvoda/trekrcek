@@ -1,6 +1,7 @@
 import { parseISO, isValid } from 'date-fns';
 import { db } from '../db';
 import type { Period } from '../types';
+import { mergePeriods } from './syncMerge';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -55,17 +56,16 @@ export async function importData(json: string): Promise<number> {
     }
   }
 
-  // Atomic replace: clear existing data, then insert imported periods
+  // Add the backup to what is already here: nothing on this device is deleted.
+  // A period with the same start date is kept once (with the later end date).
   await db.transaction('rw', db.periods, db.meta, async () => {
+    const existing = (await db.periods.toArray()).map((p) => ({ startDate: p.startDate, endDate: p.endDate ?? null }));
+    const imported = periods.map((p) => ({ startDate: p.startDate, endDate: p.endDate ?? null }));
+    const merged = mergePeriods(null, existing, imported);
     await db.periods.clear();
+    await db.periods.bulkAdd(merged);
     // A restored backup is merged with Google Drive, never used to delete from it
     await db.meta.delete('syncBase');
-    await db.periods.bulkAdd(
-      periods.map((p) => ({
-        startDate: p.startDate,
-        endDate: p.endDate ?? null,
-      }))
-    );
   });
   return periods.length;
 }
