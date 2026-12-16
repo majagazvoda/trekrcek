@@ -1,7 +1,6 @@
 export const TOKEN_KEY = 'lua-gdrive-token';
 const EXPIRY_KEY = 'lua-gdrive-expiry';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
-const SILENT_REFRESH_TIMEOUT_MS = 5000;
 
 // Pending resolve/reject for the current token request
 let pendingResolve: ((token: string) => void) | null = null;
@@ -31,7 +30,7 @@ function handleTokenResponse(response: TokenResponse): void {
 }
 
 function handleErrorResponse(error: { type: string; message: string }): void {
-  pendingReject?.(new Error(error.message || error.type || 'auth_error'));
+  pendingReject?.(new Error(error.type || error.message || 'auth_error'));
   pendingResolve = null;
   pendingReject = null;
   requestInFlight = false;
@@ -50,8 +49,12 @@ export function initTokenClient(): void {
   });
 }
 
-/** Open consent popup, return access token */
-export function requestToken(): Promise<string> {
+/**
+ * Ask Google for a Drive permission and return the access token.
+ * 'consent' shows the full consent screen (first time); '' reuses an earlier
+ * consent and usually just flashes a small window. Must run from a tap.
+ */
+export function requestToken(prompt: '' | 'consent' = 'consent'): Promise<string> {
   if (requestInFlight) {
     return Promise.reject(new Error('auth_in_progress'));
   }
@@ -70,46 +73,15 @@ export function requestToken(): Promise<string> {
     requestInFlight = true;
     pendingResolve = resolve;
     pendingReject = reject;
-    tokenClient.requestAccessToken({ prompt: 'consent' });
+    tokenClient.requestAccessToken({ prompt });
   });
 }
 
-/** Return cached valid token, or silently refresh (prompt: ''). Times out after 5s. */
-export function getValidToken(): Promise<string | null> {
+/** The stored token if it is still valid for at least another minute, otherwise null. */
+export function getCachedToken(): string | null {
   const token = localStorage.getItem(TOKEN_KEY);
-  const expiry = localStorage.getItem(EXPIRY_KEY);
-
-  if (token && expiry && Date.now() < Number(expiry)) {
-    return Promise.resolve(token);
-  }
-
-  // Try silent refresh with timeout
-  return new Promise((resolve) => {
-    if (!isGisLoaded() || !tokenClient) {
-      if (isGisLoaded()) initTokenClient();
-      if (!tokenClient) {
-        resolve(null);
-        return;
-      }
-    }
-
-    if (requestInFlight) {
-      resolve(null);
-      return;
-    }
-
-    const timeout = setTimeout(() => {
-      pendingResolve = null;
-      pendingReject = null;
-      requestInFlight = false;
-      resolve(null);
-    }, SILENT_REFRESH_TIMEOUT_MS);
-
-    requestInFlight = true;
-    pendingResolve = (t) => { clearTimeout(timeout); resolve(t); };
-    pendingReject = () => { clearTimeout(timeout); resolve(null); };
-    tokenClient!.requestAccessToken({ prompt: '' });
-  });
+  const expiry = Number(localStorage.getItem(EXPIRY_KEY) || 0);
+  return token && Date.now() < expiry - 60_000 ? token : null;
 }
 
 /** Check if token exists AND is not expired */

@@ -56,8 +56,10 @@ export async function importData(json: string): Promise<number> {
   }
 
   // Atomic replace: clear existing data, then insert imported periods
-  await db.transaction('rw', db.periods, async () => {
+  await db.transaction('rw', db.periods, db.meta, async () => {
     await db.periods.clear();
+    // A restored backup is merged with Google Drive, never used to delete from it
+    await db.meta.delete('syncBase');
     await db.periods.bulkAdd(
       periods.map((p) => ({
         startDate: p.startDate,

@@ -5,7 +5,7 @@ import { initializeDatabase } from './db';
 import { usePeriodStore } from './stores/periodStore';
 import { importData } from './services/importExport';
 import { initTokenClient } from './services/googleAuth';
-import { downloadOnStart, uploadAfterMutation, initSync, useSyncStore, weeklyBackupIfNeeded } from './services/syncService';
+import { uploadAfterMutation, initSync, setOnLocalDataChanged } from './services/syncService';
 import { useI18n } from './i18n/context';
 import PhaseStatus from './components/PhaseStatus';
 import HomeCalendar from './components/HomeCalendar';
@@ -14,7 +14,7 @@ import ScrollCalendar from './components/ScrollCalendar';
 import Settings from './components/Settings';
 import KeyInfo from './components/KeyInfo';
 import Greeting from './components/Greeting';
-import BackupBanner from './components/BackupBanner';
+import DriveSyncCard from './components/DriveSyncCard';
 import { requestPersistentStorage } from './services/backup';
 import PhaseGuide from './components/PhaseGuide';
 import type { PeriodChange } from './components/ScrollCalendar';
@@ -35,14 +35,11 @@ export default function App() {
       // Ask the browser not to delete our data on its own
       void requestPersistentStorage();
       initTokenClient();
-      await initSync();
-      // initSync restores connected state from token presence in localStorage.
-      // getValidToken() inside downloadOnStart will silently refresh if expired.
-      if (useSyncStore.getState().connected) {
-        await downloadOnStart();
-        weeklyBackupIfNeeded();
-      }
       await loadPeriods();
+      // Reload the screen whenever Google Drive sync brings in changes
+      setOnLocalDataChanged(loadPeriods);
+      // Sync with Google Drive if it is linked (in the background)
+      void initSync();
     });
   }, []);
 
@@ -102,6 +99,7 @@ export default function App() {
       const text = await file.text();
       await importData(text);
       await loadPeriods();
+      uploadAfterMutation();
     } catch (err) {
       setImportError(err instanceof Error ? err.message : 'Import failed');
     }
@@ -231,8 +229,8 @@ export default function App() {
               {t('home.log_period')}
             </button>
 
-            {/* Reminder to save a backup */}
-            <BackupBanner />
+            {/* Google Drive backup status, or a reminder to save a backup */}
+            <DriveSyncCard />
 
             {/* Statistics, cycle dynamics and cycle history */}
             <KeyInfo onOpenCalendar={handleOpenCalendar} />

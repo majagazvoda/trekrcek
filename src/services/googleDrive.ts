@@ -1,6 +1,6 @@
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
-const BACKUP_NAME = 'lua-backup.json';
+const BACKUP_NAME = 'trekrcek-backup.json';
 
 export class DriveApiError extends Error {
   status: number;
