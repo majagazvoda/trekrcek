@@ -194,6 +194,9 @@ export default function Settings({ onClose }: Props) {
           <button className="settings-row" onClick={() => setShowPrivacy(true)}>
             {t('settings.privacy_policy')}
           </button>
+          <div className="app-version">
+            Version {new Date(__APP_BUILD__).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+          </div>
         </div>
 
         {message && <div className="settings-message">{message}</div>}

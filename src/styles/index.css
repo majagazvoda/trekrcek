@@ -2506,3 +2506,9 @@ input:focus-visible {
   font-weight: 700;
   color: var(--color-period);
 }
+
+.app-version {
+  padding: var(--sp-m) var(--content-padding);
+  font-size: 0.75em;
+  color: rgba(var(--text-secondary-rgb), 0.7);
+}
