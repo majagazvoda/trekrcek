@@ -14,6 +14,8 @@ import ScrollCalendar from './components/ScrollCalendar';
 import Settings from './components/Settings';
 import KeyInfo from './components/KeyInfo';
 import Greeting from './components/Greeting';
+import BackupBanner from './components/BackupBanner';
+import { requestPersistentStorage } from './services/backup';
 import PhaseGuide from './components/PhaseGuide';
 import type { PeriodChange } from './components/ScrollCalendar';
 import type { Screen, CalendarViewMode } from './types';
@@ -30,6 +32,8 @@ export default function App() {
 
   useEffect(() => {
     initializeDatabase().then(async () => {
+      // Ask the browser not to delete our data on its own
+      void requestPersistentStorage();
       initTokenClient();
       await initSync();
       // initSync restores connected state from token presence in localStorage.
@@ -226,6 +230,9 @@ export default function App() {
             >
               {t('home.log_period')}
             </button>
+
+            {/* Reminder to save a backup */}
+            <BackupBanner />
 
             {/* Statistics, cycle dynamics and cycle history */}
             <KeyInfo onOpenCalendar={handleOpenCalendar} />

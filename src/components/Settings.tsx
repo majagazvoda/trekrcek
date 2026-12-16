@@ -1,5 +1,7 @@
 import { useState, useRef } from 'react';
-import { exportData, importData, clearAllData, downloadFile } from '../services/importExport';
+import { importData, clearAllData } from '../services/importExport';
+import { saveBackup, getLastBackup } from '../services/backup';
+import DataSafety from './DataSafety';
 import { usePeriodStore } from '../stores/periodStore';
 import { requestToken, disconnect, initTokenClient } from '../services/googleAuth';
 import { useSyncStore, syncNow, downloadOnStart } from '../services/syncService';
@@ -15,14 +17,18 @@ export default function Settings({ onClose }: Props) {
   const [message, setMessage] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const loadPeriods = usePeriodStore((s) => s.loadPeriods);
+  const periodCount = usePeriodStore((s) => s.periods.length);
+  const [lastBackup, setLastBackup] = useState<Date | null>(() => getLastBackup());
+  const driveSyncAvailable = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
   const { t } = useI18n();
   const { status, lastSyncedAt, error, connected } = useSyncStore();
 
   const handleExport = async () => {
     try {
-      const json = await exportData();
-      downloadFile(json, `lua-export-${new Date().toISOString().slice(0, 10)}.json`);
-      setMessage(t('settings.exported'));
+      const result = await saveBackup(periodCount);
+      if (result === 'cancelled') return;
+      setLastBackup(getLastBackup());
+      setMessage('Backup saved. Keep the file somewhere safe, like Google Drive.');
     } catch (err) {
       setMessage(t('settings.export_failed', { error: err instanceof Error ? err.message : 'Unknown error' }));
     }
@@ -126,12 +132,17 @@ export default function Settings({ onClose }: Props) {
 
       <div className="settings-content">
         <div className="settings-section">
-          <div className="section-title">{t('settings.data_section')}</div>
+          <div className="section-title">Backup</div>
+          <div className="backup-last">
+            {lastBackup
+              ? `Last backup: ${lastBackup.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`
+              : 'No backup saved yet'}
+          </div>
           <button className="settings-row" onClick={handleExport}>
-            {t('settings.export')}
+            Save backup (Google Drive, email…)
           </button>
           <button className="settings-row" onClick={handleImport}>
-            {t('settings.import')}
+            Restore from backup
           </button>
           <input
             ref={fileRef}
@@ -145,6 +156,12 @@ export default function Settings({ onClose }: Props) {
           </button>
         </div>
 
+        <div className="settings-section">
+          <div className="section-title">Keep your data safe</div>
+          <DataSafety />
+        </div>
+
+        {driveSyncAvailable && (
         <div className="settings-section">
           <div className="section-title">{t('sync.section_title')}</div>
           {connected ? (
@@ -166,6 +183,7 @@ export default function Settings({ onClose }: Props) {
             </button>
           )}
         </div>
+        )}
 
         <div className="settings-section">
           <div className="section-title">{t('settings.about')}</div>

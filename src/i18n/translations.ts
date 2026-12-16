@@ -56,7 +56,7 @@ export const translations = {
     'onboarding.log_first': 'Log first period',
     'onboarding.welcome': 'Welcome to Trekrček',
     'onboarding.subtitle': 'All data stored locally on your device',
-    'onboarding.privacy': 'Data stored on your device. Google Drive backup optional. No ads.',
+    'onboarding.privacy': 'Data stays on this device. Save a backup to keep it safe. No ads.',
 
     'import.success': 'Data imported',
 
@@ -82,7 +82,7 @@ export const translations = {
     'settings.delete_all': 'Delete all data',
     'settings.confirm_delete': 'Delete ALL data? This cannot be undone.',
     'settings.about': 'About',
-    'settings.about_text': 'Trekrček — Period Tracker.\nData stored on your device.\nGoogle Drive backup is optional.\nLua cannot see your data. No ads. No tracking.',
+    'settings.about_text': 'Trekrček — Period Tracker.\nData stored only on your device.\nSave backups to keep it safe.\nTrekrček cannot see your data. No ads. No tracking.',
     'settings.disclaimer': 'Trekrček is not a medical device. Cycle predictions, fertility windows, and ovulation estimates are informational only — based on statistical averages of your past data. Do not use them for contraception or medical decisions without consulting a healthcare provider.',
     'settings.privacy_policy': 'Privacy Policy',
     'settings.exported': 'Exported successfully',
